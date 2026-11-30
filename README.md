@@ -213,3 +213,26 @@ Containerized the PropertyLite app and deployed it to AWS ECS Fargate using Terr
 - `task-definition.json`
 - `running-task.png`
 - `curl-response.png`
+
+## Week 9: Containers & Orchestration
+
+Containerized PropertyLite and deployed it to AWS ECS Fargate using Terraform.
+
+### What was done
+- Wrote a `Dockerfile` for the app (`python:3.12-slim`, port 8080)
+- Built the image and pushed it to Amazon ECR (`property-api`)
+- Provisioned with Terraform: ECS cluster, task execution role, Fargate task definition, and service
+- Verified the deployment: 1 running task, `/health` returned `{"status":"ok"}`
+- Cleaned up the service, cluster, and ECR repository
+
+### Key takeaways
+- Docker packages the app and dependencies into one portable image
+- ECR stores the image; Fargate runs it with no servers to manage
+- The task execution role lets ECS pull the image from ECR
+- With no load balancer, the service needs `assign_public_ip = true`
+
+### Files
+- `Dockerfile`
+- `main.tf`
+- `task-definition.json`
+- Screenshots: running task and curl response
