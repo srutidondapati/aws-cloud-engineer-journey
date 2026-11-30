@@ -1,17 +1,19 @@
 ## Week 10: CI/CD with GitHub Actions + AWS OIDC
  
-### What I did
+### Implementation
  
-- Built a GitHub Actions pipeline: on push to `main`, build the PropertyLite image, push to ECR, and force a new ECS deployment.
-- Authenticated to AWS with OIDC (`github-actions-deploy-role`), so no access keys are stored in GitHub.
-- Changed `/health` to return `"version": "1.1"` and confirmed it live after the deploy.
-Workflow: `.github/workflows/deploy.yml`
+- GitHub Actions workflow: Created an automated pipeline triggered by pushes to main.
+- AWS authentication with OIDC: Configured GitHub Actions to assume the github-actions-deploy-role IAM role using temporary credentials.
+- Docker image build: Built the PropertyLite application image from the propertylite/ directory.
+- Amazon ECR: Tagged and pushed the updated image to the property-api repository.
+- Amazon ECS deployment: Triggered a new deployment of the week9-property-api-service service in the week9-propertylite-cluster cluster.
+- Deployment verification: Updated the /health endpoint to return a version number and verified that version 1.1 was running after deployment.
  
 ### Why OIDC is safer than stored keys
  
-- No long-lived secret to leak or rotate; credentials are temporary (about 1 hour).
-- Trust is limited to this repo and the `main` branch.
-- CloudTrail records which repo and ref assumed the role.
+- Temporary credentials: AWS credentials are generated for the workflow session rather than stored as long-lived access keys.
+- Restricted access: Trust is limited to this repo and the `main` branch.
+- Improved visibility: CloudTrail records which repo and ref assumed the role.
 
 ### Issues
  
