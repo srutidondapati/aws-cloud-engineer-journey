@@ -236,3 +236,40 @@ Containerized PropertyLite and deployed it to AWS ECS Fargate using Terraform.
 - `main.tf`
 - `task-definition.json`
 - Screenshots: running task and curl response
+
+## Week 11: Observability, Well-Architected & Cost Optimization
+ 
+Region: us-west-1. My earlier labs were destroyed, so I first rebuilt a small ECS Fargate service (`training-cluster` / `property-api-service`, nginx image) to have something to monitor.
+ 
+### Lab 11.1: Dashboard and alarm (CLI)
+ 
+- Pushed `dashboard.json` with `aws cloudwatch put-dashboard`, created the SNS topic `training-alerts`, and confirmed my email subscription.
+- Created the alarm `high-cpu-property-api` (CPU > 70% for 2 minutes).
+- Fixed the handbook typo `training cluster` to `training-cluster`.
+- Fargate has no shell, so instead of the Week 6 stress command I deployed a task that runs a busy loop.
+- Result: the alarm was `OK` when idle, CPU reached about 99.8%, the alarm went to `ALARM`, and I received the email. The dashboard showed the spike.
+ 
+### Lab 11.2: Cost Explorer
+ 
+Last 7 days, grouped by service, credits excluded:
+ 
+| Service | Cost | Why |
+|---|---|---|
+| VPC | $0.78 | Public IPv4 charges from an unused Elastic IP ($0.005/hour) |
+| ECS | $0.01 | Fargate vCPU and memory hours |
+| S3 | $0.0003 | Storage and requests |
+ 
+I found the unused Elastic IP with `aws ec2 describe-addresses` and released it. The Trusted Advisor "Low Utilization EC2 Instances" check is locked on the free tier, and I had no EC2 instances anyway.
+ 
+### Debug Lab 11.3: "No data available"
+ 
+Container Insights was disabled (the default). I enabled it with `aws ecs update-cluster-settings` and redeployed, and the `ECS/ContainerInsights` metrics appeared. The lesson: "no data" usually means the metric was never emitted where you are looking, so check with `list-metrics` before changing the widget.
+ 
+### Deliverable
+ 
+`well-architected-review.md`
+ 
+### Cleanup
+ 
+Deleted the alarm, dashboard, SNS topic, ECS service and cluster, task definitions, security group, and the Elastic IP.
+ 
