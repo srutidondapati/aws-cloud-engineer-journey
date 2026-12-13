@@ -22,3 +22,8 @@ variable "health_check_path" {
   type    = string
   default = "/health"
 }
+
+variable "github_repo" {
+  type    = string
+  default = "srutidondapati/aws-cloud-engineer-journey"
+}

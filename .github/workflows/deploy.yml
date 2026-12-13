@@ -1,61 +1,47 @@
-
 name: Deploy PropertyLite to ECS
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths:
+      - "propertylite/**"
+      - ".github/workflows/deploy.yml"
 
 permissions:
+  id-token: write
   contents: read
+
+env:
+  AWS_REGION: us-west-1
+  ECR_REPOSITORY: propertylite
+  ECS_CLUSTER: propertylite-cluster
+  ECS_SERVICE: propertylite-service
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     permissions:
       id-token: write
       contents: read
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Debug OIDC claims
-        run: |
-          TOKEN=$(curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-          echo "$TOKEN" | python3 -c "
-          import sys,json,base64
-          p=sys.stdin.read().split('.')[1]
-          p+='='*(-len(p)%4)
-          c=json.loads(base64.urlsafe_b64decode(p))
-          print({k:c.get(k) for k in ['sub','aud','iss','repository','ref','job_workflow_ref']})"
-
-      - name: Configure AWS credentials using OIDC
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::661255175149:role/github-actions-deploy-role
-          aws-region: us-west-1
+          role-to-assume: arn:aws:iam::661255175149:role/propertylite-github-deploy-role
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Login to Amazon ECR
-        run: |
-          aws ecr get-login-password --region us-west-1 | docker login --username AWS --password-stdin 661255175149.dkr.ecr.us-west-1.amazonaws.com
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build Docker image
+      - name: Build and push image
         run: |
-          cd propertylite
-          docker build -t property-api .
-
-      - name: Tag and push Docker image
-        run: |
-          docker tag property-api:latest 661255175149.dkr.ecr.us-west-1.amazonaws.com/property-api:latest
-          docker push 661255175149.dkr.ecr.us-west-1.amazonaws.com/property-api:latest
+          IMAGE=${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest propertylite
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
 
       - name: Deploy to ECS
         run: |
-          aws ecs update-service \
-            --cluster week9-propertylite-cluster \
-            --service week9-property-api-service \
-            --force-new-deployment \
-            --region us-west-1
-
+          aws ecs update-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force-new-deployment
+          aws ecs wait services-stable --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }}
