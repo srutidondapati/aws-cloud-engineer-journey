@@ -1,0 +1,13 @@
+{
+  "family": "property-api-task",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "containerDefinitions": [{
+    "name": "property-api",
+    "image": "public.ecr.aws/nginx/nginx:latest",
+    "essential": true,
+    "portMappings": [{"containerPort": 80, "protocol": "tcp"}]
+  }]
+}
