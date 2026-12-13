@@ -37,7 +37,7 @@ def load_properties():
 
 @app.route("/health")
 def health():
-    return jsonify(status="ok", version="1.1")
+    return jsonify(status="ok", version="1.2")
 
 
 @app.route("/properties")
