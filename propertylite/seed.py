@@ -22,14 +22,19 @@ with conn.cursor() as cur:
             L_Status VARCHAR(20)
         )"""
     )
-    with open("rets_property_sample.csv", newline="") as f:
-        for r in csv.DictReader(f):
+    with open("rets_property_sample.csv", newline="", encoding="utf-8-sig") as f:
+        for raw in csv.DictReader(f):
+            r = {(k or "").strip(): (v or "").strip() for k, v in raw.items()}
+            if not r.get("L_ListingID"):
+                continue
             cur.execute(
                 "REPLACE INTO rets_property "
                 "(L_ListingID, L_City, L_Keyword2, LM_Dec_3, LM_Int2_3, "
                 "L_SystemPrice, L_Status) VALUES (%s,%s,%s,%s,%s,%s,%s)",
-                (r["L_ListingID"], r["L_City"], r["L_Keyword2"], r["LM_Dec_3"],
-                 r["LM_Int2_3"], r["L_SystemPrice"], r["L_Status"]),
+                (r.get("L_ListingID"), r.get("L_City"),
+                 r.get("L_Keyword2") or None, r.get("LM_Dec_3") or None,
+                 r.get("LM_Int2_3") or None, r.get("L_SystemPrice") or None,
+                 r.get("L_Status")),
             )
     conn.commit()
     cur.execute("SELECT COUNT(*) FROM rets_property")
