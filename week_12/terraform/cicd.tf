@@ -19,7 +19,7 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub" = "repo:srutidondapati@89502707/aws-cloud-engineer-journey@1380854484:ref:refs/heads/main"
         }
       }
     }]

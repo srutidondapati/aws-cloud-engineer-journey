@@ -26,22 +26,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show OIDC claims (debug)
-        run: |
-          python3 - <<'PY'
-          import os, json, base64, urllib.request
-          req = urllib.request.Request(
-              os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=sts.amazonaws.com",
-              headers={"Authorization": "bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
-          )
-          tok = json.load(urllib.request.urlopen(req))["value"]
-          p = tok.split(".")[1]
-          p += "=" * (-len(p) % 4)
-          claims = json.loads(base64.urlsafe_b64decode(p))
-          for k in ("sub", "aud", "iss", "repository", "ref"):
-              print(k, "=", claims.get(k))
-          PY
-
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::661255175149:role/propertylite-github-deploy-role
