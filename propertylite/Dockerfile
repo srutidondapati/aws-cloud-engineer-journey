@@ -6,7 +6,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py rets_property_sample.csv ./
+COPY app.py seed.py rets_property_sample.csv ./
 
 EXPOSE 8080
 
