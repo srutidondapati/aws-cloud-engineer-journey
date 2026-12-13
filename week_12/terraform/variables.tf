@@ -17,3 +17,8 @@ variable "app_port" {
   type    = number
   default = 8080
 }
+
+variable "health_check_path" {
+  type    = string
+  default = "/health"
+}
