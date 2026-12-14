@@ -78,7 +78,9 @@ The role can only be assumed by this repo's `main` branch, and can only push to 
 ## Observability
 
 Dashboard `propertylite-dashboard`: ECS CPU/memory, ALB requests and 5xx, target health, RDS CPU/connections.
+
 Alarms: `propertylite-high-cpu` (above 70% for 2 minutes) and `propertylite-unhealthy-targets`. Both email through SNS.
+
 Screenshots: see `observability/`.
 
 ## Teardown
