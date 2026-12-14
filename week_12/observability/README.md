@@ -21,61 +21,6 @@ A NAT Gateway provides outbound connectivity from the private subnets for servic
 
 GitHub Actions deploys application updates through AWS IAM OIDC authentication. CloudWatch monitors the application and sends alarm notifications through SNS
 
-## Architecture Diagram
-
-```mermaid
-flowchart TB
-    User([Internet / API Client])
-
-    subgraph AWS["AWS — us-west-1"]
-        subgraph VPC["PropertyLite VPC"]
-            IGW["Internet Gateway"]
-
-            subgraph Public["Public Subnets — 2 Availability Zones"]
-                ALB["Application Load Balancer<br/>HTTP :80"]
-                NAT["NAT Gateway"]
-            end
-
-            subgraph Private["Private Subnets — 2 Availability Zones"]
-                subgraph ECS["Amazon ECS — Fargate"]
-                    Task1["PropertyLite Task 1<br/>Flask API :8080"]
-                    Task2["PropertyLite Task 2<br/>Flask API :8080"]
-                end
-
-                RDS[("Amazon RDS<br/>MySQL Database")]
-            end
-        end
-
-        ECR["Amazon ECR<br/>Container Images"]
-        Secrets["AWS Secrets Manager"]
-        Logs["Amazon CloudWatch Logs"]
-        Monitor["CloudWatch Dashboard & Alarms"]
-        SNS["Amazon SNS<br/>Email Notifications"]
-    end
-
-    User --> IGW
-    IGW --> ALB
-    ALB --> Task1
-    ALB --> Task2
-
-    Task1 --> RDS
-    Task2 --> RDS
-
-    Task1 -.-> NAT
-    Task2 -.-> NAT
-    NAT --> IGW
-
-    Task1 -.-> ECR
-    Task1 -.-> Secrets
-    Task1 -.-> Logs
-
-    ECS -.-> Monitor
-    ALB -.-> Monitor
-    RDS -.-> Monitor
-
-    Monitor --> SNS
-```
-
 ## Core items and where they live (`week_12/terraform/`)
 
 | Core item | Files |
