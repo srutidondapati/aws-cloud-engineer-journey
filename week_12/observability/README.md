@@ -22,11 +22,15 @@ A NAT Gateway provides outbound connectivity from the private subnets for servic
 GitHub Actions deploys application updates through AWS IAM OIDC authentication. CloudWatch monitors the application and sends alarm notifications through SNS
 
 ## Architecture Diagram
+
+```mermaid
 flowchart TB
     User([Internet / API Client])
 
     subgraph AWS["AWS — us-west-1"]
         subgraph VPC["PropertyLite VPC"]
+            IGW["Internet Gateway"]
+
             subgraph Public["Public Subnets — 2 Availability Zones"]
                 ALB["Application Load Balancer<br/>HTTP :80"]
                 NAT["NAT Gateway"]
@@ -40,8 +44,6 @@ flowchart TB
 
                 RDS[("Amazon RDS<br/>MySQL Database")]
             end
-
-            IGW["Internet Gateway"]
         end
 
         ECR["Amazon ECR<br/>Container Images"]
@@ -51,23 +53,28 @@ flowchart TB
         SNS["Amazon SNS<br/>Email Notifications"]
     end
 
-    User --> ALB
+    User --> IGW
+    IGW --> ALB
     ALB --> Task1
     ALB --> Task2
+
     Task1 --> RDS
     Task2 --> RDS
 
-    ALB --> IGW
+    Task1 -.-> NAT
+    Task2 -.-> NAT
     NAT --> IGW
-    Task1 -. "Outbound access" .-> NAT
-    Task2 -. "Outbound access" .-> NAT
-    NAT -.-> ECR
-    NAT -.-> Secrets
-    NAT -.-> Logs
 
-    Task1 -. "Application metrics" .-> Monitor
-    Task2 -. "Application metrics" .-> Monitor
+    Task1 -.-> ECR
+    Task1 -.-> Secrets
+    Task1 -.-> Logs
+
+    ECS -.-> Monitor
+    ALB -.-> Monitor
+    RDS -.-> Monitor
+
     Monitor --> SNS
+```
 
 ## Core items and where they live (`week_12/terraform/`)
 
