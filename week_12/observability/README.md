@@ -71,9 +71,17 @@ terraform plan                     # No changes
 ```
 
 ## Delivery pipeline
+A push to the main branch that modifies files under propertylite/** triggers the GitHub Actions deployment workflow.
 
-A push to `main` that touches `propertylite/**` triggers: assume an AWS role through OIDC -> build image -> push to ECR (commit SHA + `latest`) -> `update-service --force-new-deployment` -> wait until stable.
-The role can only be assumed by this repo's `main` branch, and can only push to this ECR repo and update this ECS service.
+The pipeline performs the following steps:
+
+1. Authenticates to AWS by assuming an IAM role through GitHub OIDC.
+2. Builds the Docker image for the Flask application.
+3. Pushes the image to Amazon ECR using both the commit SHA and latest tags.
+4. Forces a new deployment of the ECS service.
+5. Waits for the ECS service to reach a stable state.
+
+The IAM role is restricted to this repository's main branch and the required ECR and ECS deployment permissions. No long-lived AWS access keys are stored in GitHub.
 
 ## Observability
 
