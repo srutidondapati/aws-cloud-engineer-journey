@@ -1,14 +1,73 @@
 # PropertyLite: Week 12 Capstone (Mandatory Core)
 
-PropertyLite (a Flask API) running on AWS in `us-west-1`, defined entirely in Terraform.
+Mandatory Core Implementation
+
+PropertyLite is a containerized Flask API deployed on AWS using Terraform. The capstone brings together networking, container orchestration, managed database services, CI/CD automation, and cloud monitoring into one integrated application.
+
+AWS Region: us-west-1
+Compute: Amazon ECS with AWS Fargate
+Database: Amazon RDS for MySQL
+Infrastructure as Code: Terraform
+CI/CD: GitHub Actions with AWS OIDC
 
 ## Architecture
+The application uses a three-tier architecture:
 
-Internet -> **ALB** (public subnets, 2 AZs) -> **ECS Fargate tasks** (private subnets, 2 AZs) -> **RDS MySQL** (private subnets).
-A NAT gateway gives the tasks outbound access (ECR, Secrets Manager, CloudWatch Logs).
-GitHub Actions builds and deploys on every push to `main` that touches the app. CloudWatch alarms notify by email through SNS.
+1. Networking: A VPC spanning two Availability Zones, with public and private subnets and a NAT Gateway.
+2. Application: An Application Load Balancer routes incoming HTTP requests to containerized Flask application tasks running on ECS Fargate in private subnets.
+3. Database: An RDS MySQL instance stores property listings and is accessible from the ECS tasks.
 
-Diagram: _TBD (add image to this folder)_
+A NAT Gateway provides outbound connectivity from the private subnets for services such as ECR, Secrets Manager, and CloudWatch Logs.
+
+GitHub Actions deploys application updates through AWS IAM OIDC authentication. CloudWatch monitors the application and sends alarm notifications through SNS
+
+## Architecture Diagram
+flowchart TB
+    User([Internet / API Client])
+
+    subgraph AWS["AWS — us-west-1"]
+        subgraph VPC["PropertyLite VPC"]
+            subgraph Public["Public Subnets — 2 Availability Zones"]
+                ALB["Application Load Balancer<br/>HTTP :80"]
+                NAT["NAT Gateway"]
+            end
+
+            subgraph Private["Private Subnets — 2 Availability Zones"]
+                subgraph ECS["Amazon ECS — Fargate"]
+                    Task1["PropertyLite Task 1<br/>Flask API :8080"]
+                    Task2["PropertyLite Task 2<br/>Flask API :8080"]
+                end
+
+                RDS[("Amazon RDS<br/>MySQL Database")]
+            end
+
+            IGW["Internet Gateway"]
+        end
+
+        ECR["Amazon ECR<br/>Container Images"]
+        Secrets["AWS Secrets Manager"]
+        Logs["Amazon CloudWatch Logs"]
+        Monitor["CloudWatch Dashboard & Alarms"]
+        SNS["Amazon SNS<br/>Email Notifications"]
+    end
+
+    User --> ALB
+    ALB --> Task1
+    ALB --> Task2
+    Task1 --> RDS
+    Task2 --> RDS
+
+    ALB --> IGW
+    NAT --> IGW
+    Task1 -. "Outbound access" .-> NAT
+    Task2 -. "Outbound access" .-> NAT
+    NAT -.-> ECR
+    NAT -.-> Secrets
+    NAT -.-> Logs
+
+    Task1 -. "Application metrics" .-> Monitor
+    Task2 -. "Application metrics" .-> Monitor
+    Monitor --> SNS
 
 ## Core items and where they live (`week_12/terraform/`)
 
