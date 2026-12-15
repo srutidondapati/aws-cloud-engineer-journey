@@ -32,18 +32,21 @@ The following checks verify that credentials are referenced securely and are not
 ## Important Commands
 
 Check the ECS task definition:
+
 ``aws ecs describe-task-definition --region us-west-1 \
   --task-definition propertylite \
   --query "taskDefinition.containerDefinitions[0].[environment,secrets]" \
   --output json``
 
 Check RDS secret status:
+
 ``aws rds describe-db-instances --region us-west-1 \
   --db-instance-identifier propertylite-db \
   --query 'DBInstances[0].MasterUserSecret.[SecretArn,SecretStatus]' \
   --output table``
 
 Check IAM permissions:
+
 ``aws iam get-role-policy \
   --role-name propertylite-ecs-execution-role \
   --policy-name read-db-secret \
@@ -51,6 +54,7 @@ Check IAM permissions:
   --output json``
 
 Check application logs:
+
 ``aws logs tail /ecs/propertylite --since 1h \
   | grep -i password \
   || echo "no password in logs"``
@@ -70,6 +74,6 @@ This demonstrates that the application can connect to RDS and retrieve data. Com
 - Application logs and environment variables must be handled carefully to avoid accidental exposure.
 - A dedicated, least-privilege database user would be preferable to using the RDS master account.
 
-##Conclusion
+## Conclusion
 
 This implementation uses RDS-managed credentials and AWS Secrets Manager instead of hardcoding the database password. ECS retrieves the secret through its task execution role at startup, allowing the Flask application to connect to RDS securely.
