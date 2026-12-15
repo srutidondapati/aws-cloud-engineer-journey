@@ -1,0 +1,8 @@
+2026-12-15T03:51:28Z  START drill. Taking snapshot
+2026-12-15T03:54:31Z  Snapshot available after 183s
+2026-12-15T03:58:55Z  Inserted R100999 AFTER the snapshot
+2026-12-15T04:03:10Z  DISASTER: deleting R100235
+2026-12-15T04:05:34Z  RESTORE started
+2026-12-15T04:13:42Z  Restored instance available after 488s
+2026-12-15T04:16:32Z  RECOVERED. Live app serves R100235 again. Total disaster-to-recovery: 802s
+2026-12-15T04:17:54Z  Cleanup done
