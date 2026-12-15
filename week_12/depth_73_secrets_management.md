@@ -1,13 +1,13 @@
-#Depth Item 73: Secrets Manager
+# Depth Item 73: Secrets Manager
 
-##Overview
+## Overview
 This depth item demonstrates how PropertyLite securely manages its RDS database credentials using AWS Secrets Manager.
 
 Instead of storing a manually managed database password in the application configuration, RDS generates and manages the master user password in Secrets Manager. The ECS task definition references the secret through its ARN, allowing ECS to retrieve the credentials when a task starts.
 
 The application receives the database credentials as environment variables without requiring the password to be hardcoded in the source code or Docker image.
 
-##Implementation
+## Implementation
 RDS manages the master password through:
 ``manage_master_user_password = true``
 
@@ -16,7 +16,7 @@ The ECS task definition references the secret using its ARN:
 - DB_USER and DB_PASSWORD are retrieved from Secrets Manager.
 - The ECS task execution role has permission to retrieve the secret.
 
-##Verification
+## Verification
 The following checks verify that credentials are referenced securely and are not unnecessarily exposed.
 
 | Check | Command / Purpose | Expected Result |
@@ -29,7 +29,7 @@ The following checks verify that credentials are referenced securely and are not
 | IAM Permissions | `aws iam get-role-policy` - Ensure the ECS task role can retrieve the secret and that access is properly scoped. | `secretsmanager:GetSecretValue` restricted to the database secret. |
 | CloudWatch Logs | Search `/ecs/propertylite` for password-related log entries. | No password-related log entries. |
 
-##Important Commands
+## Important Commands
 
 Check the ECS task definition:
 ``aws ecs describe-task-definition --region us-west-1 \
@@ -55,7 +55,7 @@ Check application logs:
   | grep -i password \
   || echo "no password in logs"``
 
-##Runtime Verification
+## Runtime Verification
 
 The deployed application successfully returned three property records through:
 
@@ -63,7 +63,7 @@ The deployed application successfully returned three property records through:
 
 This demonstrates that the application can connect to RDS and retrieve data. Combined with the ECS secret reference and IAM permissions, this supports the Secrets Manager integration.
 
-##Remaining Security Considerations
+## Remaining Security Considerations
 - DB_HOST and DB_NAME remain regular environment variables because they are not credentials.
 - alert_email is stored in the uncommitted terraform.tfvars file.
 - AWS administrators or principals with sufficient IAM permissions can still retrieve the secret.
