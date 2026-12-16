@@ -56,7 +56,11 @@ flowchart TB
 
 ## Key design decisions
 
-_Write 3-5 sentences in your own words on: why tasks sit in private subnets, why the DB password is never in code, and why there are two AZs._
+**Private Subnets**: ECS tasks run in private subnets so they cannot be accessed directly from the public internet. Incoming API traffic passes through the Application Load Balancer, while the NAT Gateway provides outbound internet access when tasks need to retrieve container images or communicate with AWS services.
+
+**Secrets Management**: The database password is not stored in application code, Docker images, or GitHub. RDS manages the master password through AWS Secrets Manager, and the ECS task execution role has permission to retrieve the secret when tasks start. This reduces the risk of exposing database credentials.
+
+**High Availability Across Two AZs**: The VPC uses two Availability Zones, with public and private subnets in each. The ALB distributes incoming requests across the ECS tasks, and the ECS service maintains two running tasks. This provides redundancy if an individual task or Availability Zone becomes unavailable, although the single NAT Gateway remains a limitation.
 
 ## Known gaps
 
@@ -64,3 +68,7 @@ _Write 3-5 sentences in your own words on: why tasks sit in private subnets, why
 - No autoscaling: the ASG scaling policy from Week 6 was not carried over, so the service runs a fixed 2 tasks.
 - HTTP only (no TLS or WAF), and the Flask development server.
 - Local Terraform state.
+
+## Summary
+
+The final PropertyLite environment consolidates the earlier weekly AWS exercises into a single application architecture. Terraform manages the infrastructure, GitHub Actions deploys application updates using OIDC, ECS Fargate runs the API, and RDS stores property data. Secrets Manager protects database credentials, while CloudWatch and SNS provide monitoring and alert notifications.
