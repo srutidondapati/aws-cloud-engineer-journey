@@ -72,3 +72,6 @@ flowchart TB
 ## Summary
 
 The final PropertyLite environment consolidates the earlier weekly AWS exercises into a single application architecture. Terraform manages the infrastructure, GitHub Actions deploys application updates using OIDC, ECS Fargate runs the API, and RDS stores property data. Secrets Manager protects database credentials, while CloudWatch and SNS provide monitoring and alert notifications.
+
+### Walkthrough Link:
+[Week 12 Walkthrough](https://drive.google.com/file/d/102gm9hjxL1NZgsimB1ruPoqKNS4LlO9D/view?usp=sharing)
