@@ -18,8 +18,42 @@ Scope:
 - This policy limits the users access to this particular bucket rather than giving the user all access to the S3 resources.
 
 ## Week 03: Compute: EC2:
+Launched an EC2 instance to host the PropertyLite Flask application.
+
+### What I did
+- Launched property-api-01 using Amazon Linux 2023.
+- Configured the training-key.pem SSH key and restricted SSH access to my IP address.
+- Configured the security group to allow application traffic on TCP port 8080.
+- Installed Python, pip, and Flask 3.0.3.
+- Transferred the application file to the instance and ran the Flask API.
+- Tested the /health and /properties/R100234 endpoints.
+- Created a snapshot of the EC2 instance's EBS root volume.
+  
+### Key concepts
+- EC2: Provides virtual compute instances for running applications.
+- Security groups: Act as instance-level virtual firewalls that control inbound and outbound traffic.
+- EBS: Provides persistent block storage for EC2 instances.
+- EBS snapshots: Capture a point-in-time backup of an EBS volume.
+
+Key takeaway: EC2 provides control over the compute environment, while security groups and SSH key handling help control access to the instance.
 
 ## Week 04: Storage & Databases:
+Explored the differences between object, block, file, relational, and NoSQL storage, and worked with Amazon RDS as the relational database option.
+
+### RDS setup
+- Created an RDS database instance named training-db.
+- Selected MySQL as the database engine.
+- Configured the database for private access rather than public internet access.
+- Reviewed the role of an EC2 instance in the same VPC as a controlled connection point to a private database.
+The database setup was part of the storage and database lab. The later serverless exercise used a separate DynamoDB Properties table populated with sample listing data.
+
+### Storage and database concepts
+- S3: Object storage for files and other unstructured data.
+- EBS: Block storage commonly attached to EC2 instances.
+- EFS: Shared file storage that can be mounted by multiple compute resources.
+- RDS: Managed relational databases, including MySQL.
+- DynamoDB: Managed NoSQL database designed for key-value and document data.
+Key takeaway: Storage choices depend on the access pattern and data model. Relational databases are useful for structured data and SQL queries, while DynamoDB supports key-based access patterns without managing database servers.
 
 ## Week 05: Networking:
 
@@ -214,33 +248,36 @@ Containerized the PropertyLite app and deployed it to AWS ECS Fargate using Terr
 - `running-task.png`
 - `curl-response.png`
 
-## Week 9: Containers & Orchestration
+## Week 10: CI/CD & DevOps Practices
+Built a GitHub Actions workflow to automate the PropertyLite container deployment to AWS.
 
-Containerized PropertyLite and deployed it to AWS ECS Fargate using Terraform.
+### Pipeline
+The workflow in .github/workflows/deploy.yml:
+1. Runs when changes are pushed to main with the configured path filters.
+2. Authenticates to AWS using GitHub Actions OIDC.
+3. Builds the PropertyLite Docker image.
+4. Pushes the image to Amazon ECR.
+5. Triggers a new ECS deployment.
 
-### What was done
-- Wrote a `Dockerfile` for the app (`python:3.12-slim`, port 8080)
-- Built the image and pushed it to Amazon ECR (`property-api`)
-- Provisioned with Terraform: ECS cluster, task execution role, Fargate task definition, and service
-- Verified the deployment: 1 running task, `/health` returned `{"status":"ok"}`
-- Cleaned up the service, cluster, and ECR repository
+### AWS authentication
+- Configured an AWS OIDC identity provider for GitHub Actions.
+- Created the IAM role github-actions-deploy-role.
+- Configured the role's trust policy and permissions for the workflow.
+- Used CloudTrail to troubleshoot the trust-policy subject condition. The GitHub repository identity used numeric owner/repository IDs, so I updated the condition to match the actual OIDC claim.
 
-### Key takeaways
-- Docker packages the app and dependencies into one portable image
-- ECR stores the image; Fargate runs it with no servers to manage
-- The task execution role lets ECS pull the image from ECR
-- With no load balancer, the service needs `assign_public_ip = true`
+### Verification
+Updated the application's /health endpoint to return version 1.1 and verified that the deployed service returned the new version after the workflow ran.
 
-### Files
-- `Dockerfile`
-- `main.tf`
-- `task-definition.json`
-- Screenshots: running task and curl response
+### Key takeaway
+GitHub Actions can automate the build-and-deploy process, while OIDC allows the workflow to assume an IAM role without storing long-lived AWS access keys as GitHub secrets.
 
-## Week 11: Observability, Well-Architected & Cost Optimization
- 
-Region: us-west-1. My earlier labs were destroyed, so I first rebuilt a small ECS Fargate service (`training-cluster` / `property-api-service`, nginx image) to have something to monitor.
- 
+The Week 10 lab resources were cleaned up after verification, including the Terraform stack, ECR repository, IAM role, and OIDC provider. The workflow was disabled after the lab.
+
+## Week 11: Observability, Well-Architected & Cost Optimization 
+Used CloudWatch, SNS, and Cost Explorer to monitor an ECS Fargate workload and investigate AWS costs.
+
+The lab was run in us-west-1. Since earlier lab resources had been removed, I created a small ECS Fargate service using an nginx image for monitoring exercises.
+
 ### Lab 11.1: Dashboard and alarm (CLI)
  
 - Pushed `dashboard.json` with `aws cloudwatch put-dashboard`, created the SNS topic `training-alerts`, and confirmed my email subscription.
@@ -272,4 +309,70 @@ Container Insights was disabled (the default). I enabled it with `aws ecs update
 ### Cleanup
  
 Deleted the alarm, dashboard, SNS topic, ECS service and cluster, task definitions, security group, and the Elastic IP.
- 
+
+
+## Week 12: PropertyLite AWS Capstone
+Brought the previous weeks' concepts together in a Terraform-managed, production-style AWS architecture for PropertyLite.
+
+The capstone moves beyond a single EC2 instance or standalone Fargate task. It combines networking, container hosting, a relational database, load balancing, secrets management, monitoring, and automated deployment.
+
+Architecture
+The application request path is:
+Internet
+   |
+   v
+Application Load Balancer
+   |
+   v
+ECS Fargate Service
+   |
+   v
+PropertyLite Flask API
+   |
+   v
+Amazon RDS (MySQL)
+
+The supporting AWS infrastructure includes:
+- VPC and subnets: A dedicated VPC with public and private subnets, internet routing, and NAT connectivity.
+- Application Load Balancer: Provides the public entry point and distributes requests to the application service.
+- ECS Fargate: Runs the containerized PropertyLite API without requiring EC2 container hosts.
+- Amazon ECR: Stores the PropertyLite container image.
+- Amazon RDS: Hosts the MySQL database used by the API for property listing data.
+- AWS Secrets Manager: Stores database credentials for the application.
+- IAM and security groups: Control service permissions and network access between components.
+- CloudWatch and SNS: Provide monitoring and alerting resources.
+- GitHub Actions and OIDC: Automate image publishing and ECS deployments without storing long-lived AWS access keys.
+The capstone infrastructure is deployed in us-west-1 and is defined with Terraform.
+
+### Application and database integration
+Updated PropertyLite so the API reads property records from the RDS MySQL database when the database configuration is supplied through environment variables. The database contains the rets_property table, which is populated with three seeded sample listings.
+
+The API exposes the following endpoints:
+- /health — reports the application health and version.
+- /properties — returns the available property records.
+- /properties/<id> — returns an individual property record.
+
+### CI/CD workflow
+The capstone GitHub Actions workflow is defined in .github/workflows/deploy.yml.
+- Supports manual workflow dispatch and pushes to main with configured path filters.
+- Uses GitHub OIDC to assume the propertylite-github-deploy-role IAM role.
+- Builds the Docker image and pushes SHA-tagged and latest images to the propertylite ECR repository.
+- Updates the ECS service to use the new image and forces a new deployment.
+- Waits for the ECS service to reach a stable state.
+
+### Deployment verification
+Verified the deployed application and infrastructure:
+- ECS service reached ACTIVE status with 2 desired tasks and 2 running tasks.
+- The deployment reached steady state.
+- Both Application Load Balancer targets were healthy.
+- /health returned:
+{
+  "status": "ok",
+  "version": "1.2"
+}
+- /properties returned the three seeded RDS records.
+- /properties/R100234 returned the matching individual property record.
+- terraform plan reported no changes, confirming that the deployed infrastructure matched the Terraform configuration.
+
+### Key takeaway
+The capstone demonstrates how the individual AWS services and practices from Weeks 1–11 fit together into a complete application deployment. Terraform defines the infrastructure, ECS Fargate runs the container, the load balancer handles incoming traffic, RDS stores application data, Secrets Manager protects database credentials, CloudWatch and SNS support monitoring, and GitHub Actions with OIDC automates deployments.
