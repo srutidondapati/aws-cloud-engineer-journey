@@ -376,3 +376,6 @@ Verified the deployed application and infrastructure:
 
 ### Key takeaway
 The capstone demonstrates how the individual AWS services and practices from Weeks 1–11 fit together into a complete application deployment. Terraform defines the infrastructure, ECS Fargate runs the container, the load balancer handles incoming traffic, RDS stores application data, Secrets Manager protects database credentials, CloudWatch and SNS support monitoring, and GitHub Actions with OIDC automates deployments.
+
+## Walkthrough Link:
+[Week 12 Walkthrough](https://drive.google.com/file/d/102gm9hjxL1NZgsimB1ruPoqKNS4LlO9D/view?usp=sharing)
